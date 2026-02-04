@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { colors, typography, spacing } from '../../../styles/theme';
 import Header from '../components/Header';
@@ -12,7 +12,7 @@ import { RoleRecommendationSkeleton } from './role-skeleton/RoleRecommendationSk
 import StrengthsToggle, { ToggleOption } from '../components/role-recommendation/StrengthsToggle';
 import RadarChart from '../components/role-recommendation/RadarChart';
 import StrengthDescription from '../components/role-recommendation/StrengthDescription';
-import RoleRecommendationCard, { RoleRecommendationCardProps } from '../components/role-recommendation/RoleRecommendationCard';
+import RoleRecommendationCard from '../components/role-recommendation/RoleRecommendationCard';
 import FAQAccordionItem from '../components/role-recommendation/FAQAccordionItem';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'RoleRecommendation'>;
@@ -55,13 +55,10 @@ const RoleRecommendationScreen: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [selectedToggle, setSelectedToggle] = useState<ToggleOption>('Knowledge');
-    const [selectedStrength, setSelectedStrength] = useState<string | undefined>('Electronic Systems');
+    const [selectedStrength, setSelectedStrength] = useState<string | undefined>(undefined);
     const [expandedFAQs, setExpandedFAQs] = useState<Set<number>>(new Set([1]));
     const [data, setData] = useState<RoleRecommendationData>({});
-
-    useEffect(() => {
-        fetchRoleRecommendationData();
-    }, []);
+    const [refreshing, setRefreshing] = useState(false);
 
     const fetchRoleRecommendationData = async () => {
         try {
@@ -98,14 +95,16 @@ const RoleRecommendationScreen: React.FC = () => {
                 abbreviation: getAbbreviation(key),
                 description: `Skill match for ${key} role.`
             }));
-            const roles: RoleData[] = (recResponse.recommendedRoles || []).map((role: any) => ({
-                id: role.roleId || role.id,
-                title: role.role,
-                description: role.description,
-                matchPercentage: formatPercentage(role.percentage),
-                skills: role.skills || [],
-                icon: role.imageUrl
-            }));
+            const roles: RoleData[] = (recResponse.recommendedRoles || [])
+                .map((role: any) => ({
+                    id: role.dataRoleId || role.roleId || role.id,
+                    title: role.role,
+                    description: role.description,
+                    matchPercentage: formatPercentage(role.percentage),
+                    skills: role.skills || [],
+                    icon: role.imageUrl
+                }))
+                .sort((a: RoleData, b: RoleData) => b.matchPercentage - a.matchPercentage);
 
             const parsedData: RoleRecommendationData = {
                 strengths: {
@@ -117,12 +116,27 @@ const RoleRecommendationScreen: React.FC = () => {
             };
 
             setData(parsedData);
+            if (knowledge.length > 0) {
+                setSelectedStrength(knowledge[0].label);
+            }
         } catch (err: any) {
             setError(err?.message || 'Failed to load role recommendations');
         } finally {
             setLoading(false);
         }
     };
+
+    const onRefresh = useCallback(async () => {
+        setRefreshing(true);
+        await fetchRoleRecommendationData();
+        setRefreshing(false);
+    }, []);
+
+    useFocusEffect(
+        useCallback(() => {
+            fetchRoleRecommendationData();
+        }, [])
+    );
 
     const toggleFAQ = (id: number) => {
         setExpandedFAQs(prev => {
@@ -143,6 +157,7 @@ const RoleRecommendationScreen: React.FC = () => {
     };
 
     const handleLearnMore = (roleId: string) => {
+        navigation.navigate('RoleExploration', { roleId });
     };
     const displayStrengths = selectedToggle === 'Skills'
         ? (data.strengths?.skills || [])
@@ -151,7 +166,7 @@ const RoleRecommendationScreen: React.FC = () => {
     const displayRoles = data.roles || [];
     const displayFAQs = data.faqs || [];
 
-    if (loading || error) {
+    if (loading && !refreshing) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
                 <Header
@@ -170,6 +185,30 @@ const RoleRecommendationScreen: React.FC = () => {
         );
     }
 
+    if (error && !data.roles) {
+        return (
+            <SafeAreaView style={styles.container} edges={['top']}>
+                <Header
+                    onProfilePress={handleProfilePress}
+                    onLogoPress={handleLogoPress}
+                />
+                <BreadcrumbBar items={['Role Recommendation']} />
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    style={styles.scrollView}
+                    refreshControl={
+                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                    }
+                >
+                    <View style={styles.errorContainer}>
+                        <Text style={styles.errorText}>{error}</Text>
+                    </View>
+                </ScrollView>
+            </SafeAreaView>
+        );
+    }
+
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <Header
@@ -182,10 +221,11 @@ const RoleRecommendationScreen: React.FC = () => {
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
                 style={styles.scrollView}
+                refreshControl={
+                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                }
             >
-                { }
                 <View style={styles.strengthsSection}>
-                    { }
                     <View style={styles.titleToggleSection}>
                         <Text style={styles.sectionTitle}>Your Career Strengths</Text>
                         <StrengthsToggle
@@ -194,9 +234,7 @@ const RoleRecommendationScreen: React.FC = () => {
                         />
                     </View>
 
-                    { }
                     <View style={styles.chartDescriptionsSection}>
-                        { }
                         <View style={styles.chartContainer}>
                             <RadarChart
                                 strengths={displayStrengths}
@@ -204,15 +242,12 @@ const RoleRecommendationScreen: React.FC = () => {
                             />
                         </View>
 
-                        { }
-                        { }
                         <View style={styles.strengthDescriptionsContainer}>
                             {displayStrengths.map((strength, index) => (
                                 <View key={index} style={styles.strengthItemWrapper}>
                                     <StrengthDescription
                                         title={strength.label}
                                         description={strength.description}
-                                        abbreviation={strength.abbreviation}
                                     />
                                 </View>
                             ))}
@@ -220,25 +255,29 @@ const RoleRecommendationScreen: React.FC = () => {
                     </View>
                 </View>
 
-                { }
                 <View style={styles.rolesSection}>
                     <Text style={styles.rolesSectionTitle}>Most Suited Roles For You!</Text>
                     <View style={styles.rolesContainer}>
-                        {displayRoles.map((role) => (
-                            <RoleRecommendationCard
-                                key={role.id}
-                                roleIcon={role.icon}
-                                matchPercentage={role.matchPercentage}
-                                roleTitle={role.title}
-                                roleDescription={role.description}
-                                skills={role.skills}
-                                onLearnMorePress={() => handleLearnMore(role.id)}
-                            />
-                        ))}
+                        {displayRoles.length > 0 ? (
+                            displayRoles.map((role) => (
+                                <RoleRecommendationCard
+                                    key={role.id}
+                                    roleIcon={role.icon}
+                                    matchPercentage={role.matchPercentage}
+                                    roleTitle={role.title}
+                                    roleDescription={role.description}
+                                    skills={role.skills}
+                                    onLearnMorePress={() => handleLearnMore(role.id)}
+                                />
+                            ))
+                        ) : (
+                            <View style={styles.emptyStateContainer}>
+                                <Text style={styles.emptyStateText}>No role recommendations available yet.</Text>
+                            </View>
+                        )}
                     </View>
                 </View>
 
-                { }
                 {displayFAQs.length > 0 && (
                     <View style={styles.faqSection}>
                         <Text style={styles.faqSectionTitle}>Frequently Asked Questions</Text>
@@ -283,16 +322,15 @@ const styles = StyleSheet.create({
         backgroundColor: colors.white,
         borderWidth: 1,
         borderColor: colors.lightGrey,
-        borderRadius: 12, // Match card border radius
+        borderRadius: 12,
         paddingHorizontal: 16,
         paddingVertical: 24,
         marginTop: 24,
         marginBottom: spacing.sectionGap,
-        marginHorizontal: 16, // Add side margins
-        width: 'auto', // Allow margin to take effect
+        marginHorizontal: 16,
+        width: 'auto',
         alignSelf: 'stretch',
         flexShrink: 0,
-        // ...shadows.activeElement, // Assuming 'shadows' and 'activeElement' are defined elsewhere
     },
     titleToggleSection: {
         flexDirection: 'column',
@@ -327,18 +365,12 @@ const styles = StyleSheet.create({
         alignSelf: 'stretch',
     },
     strengthDescriptionsContainer: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        columnGap: 24,
-        rowGap: 32,
+        flexDirection: 'column',
+        gap: 32,
         width: '100%',
-        justifyContent: 'space-between',
     },
     strengthItemWrapper: {
         width: '100%',
-        minWidth: 280,
-        flex: 1,
-        flexBasis: '45%',
     },
     rolesSection: {
         flexDirection: 'column',
@@ -347,7 +379,7 @@ const styles = StyleSheet.create({
         width: '100%',
         alignSelf: 'stretch',
         flexShrink: 0,
-        paddingHorizontal: 16, // Add padding for cards
+        paddingHorizontal: 16,
     },
     rolesContainer: {
         flexDirection: 'column',
@@ -379,8 +411,31 @@ const styles = StyleSheet.create({
         gap: 0,
         width: '100%',
     },
+    errorContainer: {
+        padding: 40,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    errorText: {
+        ...typography.p3Regular,
+        color: colors.error,
+        textAlign: 'center',
+    },
+    emptyStateContainer: {
+        padding: 40,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.white,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.lightGrey,
+        marginTop: 10,
+    },
+    emptyStateText: {
+        ...typography.p3Regular,
+        color: colors.textGrey,
+        textAlign: 'center',
+    },
 });
 
 export default RoleRecommendationScreen;
-
-

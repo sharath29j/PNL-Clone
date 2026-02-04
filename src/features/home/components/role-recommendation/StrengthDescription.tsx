@@ -13,17 +13,9 @@ interface StrengthDescriptionProps {
  * Matches Figma design: node 11241:55377
  * Layout: Row with Icon (Left) and Content (Right)
  */
-const StrengthDescription: React.FC<StrengthDescriptionProps> = ({ title, description, abbreviation }) => {
+const StrengthDescription: React.FC<StrengthDescriptionProps> = ({ title, description }) => {
     return (
         <View style={styles.container}>
-            {/* Icon / Avatar Placeholder */}
-            <View style={styles.iconContainer}>
-                {/* Design shows grey circle. We can put abbreviation if needed, or leave blank to match wireframe exactly. 
-                     Using abbreviation if available makes it livelier. 
-                 */}
-                {abbreviation && <Text style={styles.iconText}>{abbreviation}</Text>}
-            </View>
-
             <View style={styles.textContainer}>
                 <Text style={styles.title}>{title}</Text>
                 <Text style={styles.description}>{description}</Text>
@@ -34,9 +26,6 @@ const StrengthDescription: React.FC<StrengthDescriptionProps> = ({ title, descri
 
 const styles = StyleSheet.create({
     container: {
-        flexDirection: 'row', // Horizontal layout
-        alignItems: 'flex-start',
-        gap: 16, // Gap between icon and text
         width: '100%',
     },
     iconContainer: {

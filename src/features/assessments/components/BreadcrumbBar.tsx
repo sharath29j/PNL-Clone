@@ -33,7 +33,12 @@ const BreadcrumbBar: React.FC<BreadcrumbBarProps> = ({ items }) => {
                                 <GreaterIcon size={16} />
                             </View>
                         )}
-                        <Text style={styles.breadcrumbText}>{item}</Text>
+                        <Text style={[
+                            styles.breadcrumbText,
+                            index === items.length - 1 && styles.lastBreadcrumbText
+                        ]}>
+                            {item}
+                        </Text>
                     </React.Fragment>
                 ))}
             </View>
@@ -71,8 +76,11 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     breadcrumbText: {
-        ...typography.p4,
+        ...typography.s1Regular,
         color: colors.primaryDarkBlue,
+    },
+    lastBreadcrumbText: {
+        color: '#777d84', // Specific grey from Figma design
     },
 });
 

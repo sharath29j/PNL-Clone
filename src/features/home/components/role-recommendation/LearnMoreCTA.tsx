@@ -16,41 +16,25 @@ const LearnMoreCTA: React.FC<LearnMoreCTAProps> = ({ onPress }) => {
         <TouchableOpacity
             style={styles.container}
             onPress={onPress}
-            activeOpacity={0.7}
+            activeOpacity={0.8}
         >
-            <Text style={styles.text}>Learn More To Enrol</Text>
-            <View style={styles.iconContainer}>
-                <View style={styles.iconBackground}>
-                    <ChevronRight size={16} color={colors.white} />
-                </View>
-            </View>
+            <Text style={styles.text}>Learn More To Enroll</Text>
         </TouchableOpacity>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
+        backgroundColor: colors.primaryBlue,
+        borderRadius: 8,
+        paddingVertical: 12,
         width: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     text: {
-        ...typography.p4SemiBold,
-        color: colors.primaryBlue,
-    },
-    iconContainer: {
-        width: 20,
-        height: 20,
-        position: 'relative',
-    },
-    iconBackground: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-        backgroundColor: colors.primaryBlue,
-        justifyContent: 'center',
-        alignItems: 'center',
+        ...typography.p3Bold,
+        color: colors.white,
     },
 });
 

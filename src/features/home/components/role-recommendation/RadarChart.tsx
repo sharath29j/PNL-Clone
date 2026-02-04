@@ -128,6 +128,7 @@ const RadarChart: React.FC<RadarChartProps> = ({ strengths, selectedStrength }) 
             {/* Labels - positioned exactly as in Figma context but adapted for dynamic content */}
             {labelPositions.map((labelPos, index) => {
                 const isSelected = selectedStrength === labelPos.strength.label;
+                const isHigh = labelPos.strength.value >= 80;
                 const alignment = labelPos.alignment || 'left';
                 const textAlign = alignment === 'center' ? 'center' : (alignment === 'right' ? 'right' : 'left');
 
@@ -141,19 +142,26 @@ const RadarChart: React.FC<RadarChartProps> = ({ strengths, selectedStrength }) 
                                 top: labelPos.y,
                                 // Adjust position based on alignment to center/right align text relative to the point
                                 transform: [
-                                    { translateX: alignment === 'center' ? -50 : (alignment === 'right' ? -100 : 0) }
+                                    { translateX: alignment === 'center' ? -35 : (alignment === 'right' ? -70 : 0) },
+                                    { translateY: -20 } // Offset label container upwards
                                 ],
-                                width: 140, // Allow enough width for text
+                                width: 70, // Fixed width for easier centering
                                 alignItems: textAlign == 'center' ? 'center' : (textAlign == 'right' ? 'flex-end' : 'flex-start'),
                             },
                         ]}
                     >
                         <Text style={[
-                            styles.labelValue, // Using same style for single-line text "Label Value%"
-                            isSelected && styles.labelHighlight,
+                            styles.labelValue,
+                            (isSelected || isHigh) && styles.labelHighlight,
                             { textAlign: textAlign }
                         ]}>
-                            {labelPos.strength.label} <Text style={{ fontWeight: '700' }}>{labelPos.strength.value}%</Text>
+                            {labelPos.strength.value}%
+                        </Text>
+                        <Text style={[
+                            styles.labelAbbr,
+                            { textAlign: textAlign }
+                        ]}>
+                            {labelPos.strength.abbreviation}
                         </Text>
                     </View>
                 );
@@ -206,13 +214,13 @@ const styles = StyleSheet.create({
     },
     labelAbbr: {
         fontFamily: 'Inter',
-        fontSize: 16, // Some labels use 16px (p3Regular)
+        fontSize: 12, // Reduced for better fit
         fontWeight: '400',
-        lineHeight: 25,
+        lineHeight: 16, // Reduced for better fit
         color: colors.textGrey,
     },
     labelValue: {
-        ...typography.p4SemiBold, // 14px SemiBold, line-height 20px
+        ...typography.s2SemiBold, // 12px SemiBold, line-height 13px
         color: colors.textGrey,
     },
     labelHighlight: {

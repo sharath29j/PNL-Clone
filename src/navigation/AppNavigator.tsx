@@ -46,8 +46,10 @@ const GenericErrorScreen = React.lazy(() => import('../screens/GenericErrorScree
 const NotificationScreen = React.lazy(() => import('../screens/NotificationScreen'));
 const RoleRecommendationFAQScreen = React.lazy(() => import('../features/home/role-recommendation/RoleRecommendationFAQScreen'));
 const RoleRecommendationScreen = React.lazy(() => import('../features/home/role-recommendation/RoleRecommendationScreen'));
+const RoleExplorationScreen = React.lazy(() => import('../screens/RoleExploration/RoleExplorationScreen'));
 const NoConnectionScreen = React.lazy(() => import('../screens/NoConnectionScreen'));
 
+const LearningJourneyScreen = React.lazy(() => import('../screens/RoleExploration/LearningJourneyScreen'));
 const LessonLearningScreen = React.lazy(() => import('../features/learning/lesson/LessonLearningScreen'));
 const AutomotiveReadingScreen = React.lazy(() => import('../features/home/automotive/AutomotiveReadingScreen'));
 const ReadingCompletionScreen = React.lazy(() => import('../features/home/automotive/ReadingCompletionScreen'));
@@ -161,6 +163,8 @@ export type RootStackParamList = {
     LearningPath: { courseId: string } | undefined;
     RoleRecommendationFAQ: undefined;
     RoleRecommendation: undefined;
+    RoleExploration: { roleId: string };
+    LearningJourney: { roleId: string };
     NoConnection: undefined;
     GenericError: undefined;
     Notifications: undefined;
@@ -229,6 +233,8 @@ const AppNavigator: React.FC = () => {
                     <Stack.Screen name="LearningPath" component={LearningPathScreen} />
                     <Stack.Screen name="RoleRecommendationFAQ" component={RoleRecommendationFAQScreen} />
                     <Stack.Screen name="RoleRecommendation" component={RoleRecommendationScreen} />
+                    <Stack.Screen name="RoleExploration" component={RoleExplorationScreen} />
+                    <Stack.Screen name="LearningJourney" component={LearningJourneyScreen} />
                     <Stack.Screen name="NoConnection" component={NoConnectionScreen} />
                     <Stack.Screen name="GenericError" component={GenericErrorScreen} />
                     <Stack.Screen name="Notifications" component={NotificationScreen} />
